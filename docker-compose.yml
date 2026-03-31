@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:latest
+    container_name: interview_mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - interview_network
+
+  redis:
+    image: redis:alpine
+    container_name: interview_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - interview_network
+
+  backend:
+    build: ./backend
+    container_name: interview_backend
+    ports:
+      - "8000:8000"
+    environment:
+      - MONGODB_URL=mongodb://mongodb:27017
+      - REDIS_URL=redis://redis:6379
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    depends_on:
+      - mongodb
+      - redis
+    volumes:
+      - ./backend:/app
+    networks:
+      - interview_network
+
+  frontend:
+    build: ./frontend
+    container_name: interview_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    networks:
+      - interview_network
+
+volumes:
+  mongodb_data:
+
+networks:
+  interview_network:
+    driver: bridge
